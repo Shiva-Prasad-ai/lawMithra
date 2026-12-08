@@ -33,26 +33,29 @@ services:
       - lawmithra_network
 
   # =========================================================================
-  # 3. Django REST Framework Backend Service
+  # 3. Combined Frontend and Django Application
   # =========================================================================
-  backend:
+  app:
     build:
-      context: ./backend
+      context: .
       dockerfile: Dockerfile
-    container_name: lawmithra_backend
+      args:
+        VITE_API_BASE_URL: ""
+    container_name: lawmithra_app
     restart: unless-stopped
-    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "${APP_PORT:-8080}:8080"
     volumes:
-      - ./backend:/app
+      - media_data:/app/media
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-django-insecure-law-mithra-dev-key}
       DEBUG: ${DEBUG:-True}
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend,0.0.0.0}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend,app,0.0.0.0}
       USE_SQLITE: "False"
       DATABASE_URL: postgres://${POSTGRES_USER:-lawmithra}:${POSTGRES_PASSWORD:-lawmithra_password}@postgres:5432/${POSTGRES_DB:-lawmithra_db}
       REDIS_URL: redis://redis:6379/0
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health/')"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -65,25 +68,6 @@ services:
     networks:
       - lawmithra_network
 
-  # =========================================================================
-  # 4. Nginx Frontend and API Reverse Proxy
-  # =========================================================================
-  frontend:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        VITE_API_BASE_URL: ""
-    container_name: lawmithra_frontend
-    restart: unless-stopped
-    ports:
-      - "${APP_PORT:-8080}:8080"
-    depends_on:
-      backend:
-        condition: service_healthy
-    networks:
-      - lawmithra_network
-
 # ===========================================================================
 # Named Volumes & Networks
 # ===========================================================================
@@ -92,6 +76,8 @@ volumes:
     name: lawmithra_postgres_data
   redis_data:
     name: lawmithra_redis_data
+  media_data:
+    name: lawmithra_media_data
 
 networks:
   lawmithra_network:

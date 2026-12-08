@@ -24,7 +24,7 @@ This guide provides Windows-friendly instructions for setting up and running Law
 
 ## 2. Option A: Running with Docker Compose (Recommended)
 
-Docker Compose starts PostgreSQL, Redis, Django Backend, and Vite Frontend with live hot-reloading in one command.
+Docker Compose builds one application image containing the production-built frontend, Nginx, and Django backend. PostgreSQL and Redis run as separate supporting services. The Docker frontend is built into the image and does not use live hot-reloading.
 
 ### Step 1: Copy Environment Variables
 In the project root directory (`law-mithra/`):
@@ -38,10 +38,10 @@ docker compose up --build
 ```
 
 ### Step 3: Access the Services
-- **Frontend Web Application**: [http://localhost:5173](http://localhost:5173)
-- **Django Health Endpoint**: [http://localhost:8000/api/health/](http://localhost:8000/api/health/)
-- **OpenAPI 3 / Swagger Documentation**: [http://localhost:8000/api/docs/](http://localhost:8000/api/docs/)
-- **OpenAPI Schema (JSON)**: [http://localhost:8000/api/schema/](http://localhost:8000/api/schema/)
+- **Frontend Web Application**: [http://localhost:8080](http://localhost:8080)
+- **Django Health Endpoint**: [http://localhost:8080/api/health/](http://localhost:8080/api/health/)
+- **OpenAPI 3 / Swagger Documentation**: [http://localhost:8080/api/docs/](http://localhost:8080/api/docs/)
+- **OpenAPI Schema (JSON)**: [http://localhost:8080/api/schema/](http://localhost:8080/api/schema/)
 - **PostgreSQL Database**: `localhost:5432` (`lawmithra_db`, user: `lawmithra`)
 - **Redis**: `localhost:6379`
 
@@ -133,8 +133,8 @@ Copy-Item .env.example .env
 
 | Requirement | Test Method | Expected Result |
 |---|---|---|
-| **Health Check** | Open `http://localhost:8000/api/health/` or observe badge in UI | `{"status":"ok","service":"law-mithra-api"}` (Badge shows green "API Online") |
-| **OpenAPI Docs** | Open `http://localhost:8000/api/docs/` | Interactive Swagger UI displaying endpoints and schemas |
-| **Design System** | Open `http://localhost:5173` | Rich Ivory/Navy/Gold theme, 8 Indic language selector, legal status badges, dark mode toggle |
+| **Health Check** | Open `http://localhost:8080/api/health/` or observe badge in UI | `{"status":"ok","service":"law-mithra-api"}` (Badge shows green "API Online") |
+| **OpenAPI Docs** | Open `http://localhost:8080/api/docs/` | Interactive Swagger UI displaying endpoints and schemas |
+| **Design System** | Open `http://localhost:8080` | Rich Ivory/Navy/Gold theme, 8 Indic language selector, legal status badges, dark mode toggle |
 | **Safety Contract** | Click "Safety Contract" in Navbar or view `docs/AI_SAFETY_CONTRACT.md` | Clear display of 6 mandatory safety and non-advocate rules |
 | **Test Suite** | Run `pytest` inside `backend/` | `2 passed in <1s` |
