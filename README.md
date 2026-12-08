@@ -13,11 +13,11 @@ law-mithra/
 ├── .env.example              # Centralized environment variable template
 ├── .gitignore                # Root gitignore (Python, Node, DB, OS)
 ├── README.md                 # Project overview and roadmap checklist
-├── docker-compose.yml        # Orchestration (PostgreSQL, Redis, Django, Vite)
+├── docker-compose.yml        # Orchestration (combined app image, PostgreSQL, Redis)
+├── Dockerfile                # Single image for built frontend, Nginx, and Django
 ├── ai/                       # AI pipelines, RAG, and model weights (Phase 1+)
 │   └── README.md             # AI module roadmap
 ├── backend/                  # Django REST Framework backend
-│   ├── Dockerfile            # Container definition for Django
 │   ├── manage.py             # Django CLI
 │   ├── pytest.ini            # Pytest configuration
 │   ├── requirements.txt      # Python dependencies (Phase 0)
@@ -106,7 +106,7 @@ As detailed in [`docs/AI_SAFETY_CONTRACT.md`](./docs/AI_SAFETY_CONTRACT.md), the
 Copy-Item .env.example .env
 docker compose up --build
 ```
-The frontend and API are available together at [http://localhost:8080](http://localhost:8080); API requests are routed through the same port.
+Compose builds one application image containing the frontend, Nginx, and Django backend. PostgreSQL and Redis run as separate supporting services. The frontend and API are available together at [http://localhost:8080](http://localhost:8080); API requests are routed through the same port.
 
 ### Option 2: Local Windows Development
 ```powershell

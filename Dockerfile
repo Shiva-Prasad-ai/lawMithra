@@ -1,11 +1,9 @@
-FROM node:20-alpine AS build
+FROM node:20-alpine AS frontend-build
 
-WORKDIR /app
+WORKDIR /frontend
 
 ARG VITE_API_BASE_URL=
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
-
-RUN apk update && apk upgrade && rm -rf /var/cache/apk/*
 
 COPY frontend/package*.json ./
 RUN npm ci
@@ -13,16 +11,27 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:alpine
+FROM python:3.12-slim
 
-USER root
-RUN apk update && apk upgrade && rm -rf /var/cache/apk/*
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-COPY --from=build /app/dist /usr/share/nginx/html
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    nginx \
+    supervisor \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements.txt ./
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+COPY backend/ ./
+COPY --from=frontend-build /frontend/dist /usr/share/nginx/html
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY docker/supervisord.conf /etc/supervisor/conf.d/lawmithra.conf
 
 EXPOSE 8080
 
-USER 101
-
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["sh", "-c", "python manage.py migrate && exec supervisord -n -c /etc/supervisor/supervisord.conf"]
