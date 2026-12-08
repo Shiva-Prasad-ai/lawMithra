@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # =========================================================================
   # 1. PostgreSQL Database Service
@@ -12,8 +10,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-lawmithra_db}
       POSTGRES_USER: ${POSTGRES_USER:-lawmithra}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lawmithra_password}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -31,15 +27,13 @@ services:
     image: redis:7-alpine
     container_name: lawmithra_redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     networks:
       - lawmithra_network
 
   # =========================================================================
-  # 3. Django REST Framework Backend Service (with hot reload)
+  # 3. Django REST Framework Backend Service
   # =========================================================================
   backend:
     build:
@@ -47,18 +41,22 @@ services:
       dockerfile: Dockerfile
     container_name: lawmithra_backend
     restart: unless-stopped
-    command: python manage.py runserver 0.0.0.0:8000
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
     volumes:
       - ./backend:/app
-    ports:
-      - "8000:8000"
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-django-insecure-law-mithra-dev-key}
       DEBUG: ${DEBUG:-True}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend,0.0.0.0}
+      USE_SQLITE: "False"
       DATABASE_URL: postgres://${POSTGRES_USER:-lawmithra}:${POSTGRES_PASSWORD:-lawmithra_password}@postgres:5432/${POSTGRES_DB:-lawmithra_db}
       REDIS_URL: redis://redis:6379/0
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,24 +66,21 @@ services:
       - lawmithra_network
 
   # =========================================================================
-  # 4. Vite React Frontend Service (with hot reload)
+  # 4. Nginx Frontend and API Reverse Proxy
   # =========================================================================
   frontend:
     build:
-      context: ./frontend
+      context: .
       dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
     container_name: lawmithra_frontend
     restart: unless-stopped
-    command: npm run dev -- --host 0.0.0.0
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
     ports:
-      - "5173:5173"
-    environment:
-      VITE_API_BASE_URL: http://backend:8000
+      - "${APP_PORT:-8080}:8080"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - lawmithra_network
 

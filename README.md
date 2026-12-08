@@ -106,6 +106,7 @@ As detailed in [`docs/AI_SAFETY_CONTRACT.md`](./docs/AI_SAFETY_CONTRACT.md), the
 Copy-Item .env.example .env
 docker compose up --build
 ```
+The frontend and API are available together at [http://localhost:8080](http://localhost:8080); API requests are routed through the same port.
 
 ### Option 2: Local Windows Development
 ```powershell
@@ -123,9 +124,9 @@ npm install
 npm run dev
 ```
 
-- **Frontend App**: [http://localhost:5173](http://localhost:5173)
-- **API Health**: [http://localhost:8000/api/health/](http://localhost:8000/api/health/)
-- **Swagger Docs**: [http://localhost:8000/api/docs/](http://localhost:8000/api/docs/)
+- **Frontend App (Docker Compose)**: [http://localhost:8080](http://localhost:8080)
+- **API Health (Docker Compose)**: [http://localhost:8080/api/health/](http://localhost:8080/api/health/)
+- **Swagger Docs (Docker Compose)**: [http://localhost:8080/api/docs/](http://localhost:8080/api/docs/)
 
 ---
 
